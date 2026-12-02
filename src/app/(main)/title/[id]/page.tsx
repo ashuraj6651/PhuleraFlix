@@ -39,7 +39,7 @@ export default async function TitlePage({ params }: { params: Params }) {
         <div className="absolute inset-0 bg-gradient-to-t from-background via-background/40 to-background/20" />
       </div>
 
-      <div className="mx-auto max-w-6xl px-4 sm:px-6">
+      <div className="relative z-10 mx-auto max-w-6xl px-4 sm:px-6">
         <div className="-mt-28 flex flex-col gap-6 sm:flex-row sm:items-end sm:gap-8">
           {/* Poster */}
           <div className="w-48 flex-none overflow-hidden rounded-2xl border border-white/15 bg-card p-1 shadow-[0_18px_60px_rgba(0,0,0,0.45)] ring-1 ring-white/5 sm:w-64">
