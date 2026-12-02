@@ -37,8 +37,9 @@ export function LoginForm({
         return;
       }
       toast.success("Welcome back!");
-      router.push(callbackUrl || "/");
-      router.refresh();
+      // Replacing avoids an extra history entry. The destination navigation
+      // fetches the authenticated server component tree, so refresh is redundant.
+      router.replace(callbackUrl || "/");
     } catch {
       setError("Network error — please try again.");
     } finally {
