@@ -1,0 +1,172 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+}
+
+/*
+ * PhuleraFlix cinematic dark theme.
+ * background #101014 · card #1D1D24 · accent #DDB66B · text #FFFFFF /
+ * #A1A1AA — expressed as HSL CSS variables for the shadcn/ui token system.
+ */
+:root {
+  --radius: 0.625rem;
+  --background: hsl(240 11% 7%);
+  --foreground: hsl(0 0% 100%);
+  --card: hsl(240 11% 13%);
+  --card-foreground: hsl(0 0% 100%);
+  --popover: hsl(240 11% 11%);
+  --popover-foreground: hsl(0 0% 100%);
+  --primary: hsl(39.5 63% 64%);
+  --primary-foreground: hsl(240 11% 7%);
+  --secondary: hsl(240 9% 18%);
+  --secondary-foreground: hsl(0 0% 100%);
+  --muted: hsl(240 9% 16%);
+  --muted-foreground: hsl(240 12% 65%);
+  --accent: hsl(39.5 63% 64%);
+  --accent-foreground: hsl(240 11% 7%);
+  --destructive: hsl(0 72% 51%);
+  --destructive-foreground: hsl(0 0% 98%);
+  --border: hsl(240 9% 20%);
+  --input: hsl(240 9% 20%);
+  --ring: hsl(39.5 63% 64%);
+  --chart-1: hsl(39.5 63% 64%);
+  --chart-2: hsl(160 60% 45%);
+  --chart-3: hsl(197 37% 24%);
+  --chart-4: hsl(43 74% 66%);
+  --chart-5: hsl(27 87% 67%);
+  --sidebar: hsl(240 11% 10%);
+  --sidebar-foreground: hsl(0 0% 100%);
+  --sidebar-primary: hsl(39.5 63% 64%);
+  --sidebar-primary-foreground: hsl(240 11% 7%);
+  --sidebar-accent: hsl(240 9% 18%);
+  --sidebar-accent-foreground: hsl(0 0% 100%);
+  --sidebar-border: hsl(240 9% 20%);
+  --sidebar-ring: hsl(39.5 63% 64%);
+}
+
+.dark {
+  --background: hsl(240 11% 7%);
+  --foreground: hsl(0 0% 100%);
+  --card: hsl(240 11% 13%);
+  --card-foreground: hsl(0 0% 100%);
+  --popover: hsl(240 11% 11%);
+  --popover-foreground: hsl(0 0% 100%);
+  --primary: hsl(39.5 63% 64%);
+  --primary-foreground: hsl(240 11% 7%);
+  --secondary: hsl(240 9% 18%);
+  --secondary-foreground: hsl(0 0% 100%);
+  --muted: hsl(240 9% 16%);
+  --muted-foreground: hsl(240 12% 65%);
+  --accent: hsl(39.5 63% 64%);
+  --accent-foreground: hsl(240 11% 7%);
+  --destructive: hsl(0 72% 51%);
+  --destructive-foreground: hsl(0 0% 98%);
+  --border: hsl(240 9% 20%);
+  --input: hsl(240 9% 20%);
+  --ring: hsl(39.5 63% 64%);
+  --sidebar: hsl(240 11% 10%);
+  --sidebar-foreground: hsl(0 0% 100%);
+  --sidebar-primary: hsl(39.5 63% 64%);
+  --sidebar-primary-foreground: hsl(240 11% 7%);
+  --sidebar-accent: hsl(240 9% 18%);
+  --sidebar-accent-foreground: hsl(0 0% 100%);
+  --sidebar-border: hsl(240 9% 20%);
+  --sidebar-ring: hsl(39.5 63% 64%);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+    letter-spacing: -0.011em;
+  }
+  ::selection {
+    background: hsl(39.5 63% 64% / 0.35);
+  }
+}
+
+/* Slim, dark scrollbars for the cinematic feel */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: hsl(240 9% 26%) transparent;
+}
+*::-webkit-scrollbar {
+  height: 8px;
+  width: 8px;
+}
+*::-webkit-scrollbar-thumb {
+  background: hsl(240 9% 26%);
+  border-radius: 999px;
+}
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* Horizontal content rails scroll without a visible scrollbar */
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Mux Player brand tuning */
+mux-player {
+  --media-accent-color: #ddb66b;
+  --media-control-bar-max-height: 44px;
+}
+
+/* Inline keyboard hint chips */
+.kbd {
+  display: inline-block;
+  border: 1px solid hsl(240 9% 26%);
+  background: hsl(240 9% 16%);
+  border-radius: 6px;
+  padding: 1px 6px;
+  font-family: var(--font-geist-mono);
+  font-size: 11px;
+  color: hsl(0 0% 100% / 0.9);
+}

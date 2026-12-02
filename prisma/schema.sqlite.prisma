@@ -1,0 +1,270 @@
+// PhuleraFlix — private OTT streaming platform
+// Prisma schema (SQLite for local preview; for Neon PostgreSQL switch
+// `provider` to "postgresql" — every model below is Postgres-portable).
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// ---------------------------------------------------------------------------
+// Auth.js / NextAuth models
+// ---------------------------------------------------------------------------
+
+model User {
+  id            String    @id @default(cuid())
+  email         String    @unique
+  emailVerified DateTime?
+  name          String?
+  // bcrypt hash; never store plaintext passwords
+  passwordHash  String?
+  // ADMIN | USER — assigned only via the server-side bootstrap script or an
+  // existing ADMIN through /admin/users. Never client-controllable.
+  role          String    @default("USER")
+  // ACTIVE | DISABLED — disabled users are blocked at login and on every
+  // server-side request.
+  status        String    @default("ACTIVE")
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  accounts       Account[]
+  sessions       Session[]
+  favorites      Favorite[]
+  watchProgress  WatchProgress[]
+  invitesCreated Invite[]        @relation("InviteCreatedBy")
+  invitesUsed    Invite[]        @relation("InviteUsedBy")
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String?
+  access_token      String?
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@index([userId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+}
+
+// ---------------------------------------------------------------------------
+// Invitations — the only way to create accounts (no public signup)
+// ---------------------------------------------------------------------------
+
+model Invite {
+  id          String    @id @default(cuid())
+  token       String    @unique
+  email       String? // optional — locks the invite to a specific address
+  // Always "USER"; the API refuses to mint ADMIN invites.
+  role        String    @default("USER")
+  expiresAt   DateTime
+  usedAt      DateTime?
+  createdById String
+  usedById    String?
+  createdAt   DateTime  @default(now())
+
+  createdBy User  @relation("InviteCreatedBy", fields: [createdById], references: [id], onDelete: Cascade)
+  usedBy    User? @relation("InviteUsedBy", fields: [usedById], references: [id], onDelete: SetNull)
+
+  @@index([createdById])
+  @@index([email])
+}
+
+// ---------------------------------------------------------------------------
+// Catalog
+// ---------------------------------------------------------------------------
+
+model Content {
+  id          String    @id @default(cuid())
+  title       String
+  // Lowercase copy of the title — SQLite has no case-insensitive contains,
+  // and this keeps search portable across SQLite and PostgreSQL.
+  searchTitle String
+  description String
+  // MOVIE | SERIES
+  type        String    @default("MOVIE")
+  posterUrl   String?
+  backdropUrl String?
+  releaseYear Int?
+  language    String?
+  // Runtime in seconds (admin-entered; series may leave null and derive it)
+  durationSec Int?
+  // DRAFT | PUBLISHED — only PUBLISHED content is ever visible to users.
+  status      String    @default("DRAFT")
+  featured    Boolean   @default(false)
+  publishedAt DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  genres      ContentGenre[]
+  seasons     Season[]
+  episodes    Episode[]
+  videoAssets VideoAsset[]
+  favorites   Favorite[]
+
+  @@index([status])
+  @@index([type])
+  @@index([searchTitle])
+  @@index([featured])
+}
+
+model Season {
+  id           String   @id @default(cuid())
+  contentId    String
+  seasonNumber Int
+  title        String?
+  description  String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  content  Content   @relation(fields: [contentId], references: [id], onDelete: Cascade)
+  episodes Episode[]
+
+  @@unique([contentId, seasonNumber])
+  @@index([contentId])
+}
+
+model Episode {
+  id            String    @id @default(cuid())
+  seasonId      String
+  // Denormalized so episode queries don't need a join through Season.
+  contentId     String
+  episodeNumber Int
+  title         String
+  description   String?
+  durationSec   Int?
+  posterUrl     String?
+  published     Boolean   @default(true)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  season        Season          @relation(fields: [seasonId], references: [id], onDelete: Cascade)
+  content       Content         @relation(fields: [contentId], references: [id], onDelete: Cascade)
+  videoAssets   VideoAsset[]
+  watchProgress WatchProgress[]
+
+  @@unique([seasonId, episodeNumber])
+  @@index([contentId])
+}
+
+// One VideoAsset = one Mux asset/playback ID. Attached either directly to a
+// MOVIE (contentId) or to an Episode (episodeId) — exactly one, enforced in
+// the service layer via Zod.
+model VideoAsset {
+  id            String    @id @default(cuid())
+  label         String?
+  // The playback ID is entered manually by the ADMIN in the dashboard; the
+  // player always reads it from the database at request time, so swapping it
+  // never touches source code.
+  muxPlaybackId String
+  muxAssetId    String?
+  // UNVERIFIED | READY | ERRORED — verified against the Mux API when
+  // MUX_TOKEN_ID / MUX_TOKEN_SECRET are configured.
+  status        String    @default("UNVERIFIED")
+  statusMessage String?
+  isPrimary     Boolean   @default(false)
+  // PUBLIC assets use Mux's public playback policy; SIGNED assets require a server JWT.
+  playbackPolicy String  @default("SIGNED")
+  durationSec   Int?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  contentId String?
+  content   Content? @relation(fields: [contentId], references: [id], onDelete: Cascade)
+  episodeId String?
+  episode   Episode? @relation(fields: [episodeId], references: [id], onDelete: Cascade)
+
+  watchProgress WatchProgress[]
+
+  @@index([contentId])
+  @@index([episodeId])
+  @@index([muxPlaybackId])
+}
+
+model Genre {
+  id       String @id @default(cuid())
+  name     String @unique
+
+  contents ContentGenre[]
+}
+
+model ContentGenre {
+  contentId String
+  genreId   String
+
+  content Content @relation(fields: [contentId], references: [id], onDelete: Cascade)
+  genre   Genre   @relation(fields: [genreId], references: [id], onDelete: Cascade)
+
+  @@id([contentId, genreId])
+  @@index([genreId])
+}
+
+// ---------------------------------------------------------------------------
+// User activity
+// ---------------------------------------------------------------------------
+
+model Favorite {
+  id        String   @id @default(cuid())
+  userId    String
+  contentId String
+  createdAt DateTime @default(now())
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  content Content @relation(fields: [contentId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, contentId])
+  @@index([userId])
+}
+
+// Watch progress always points at the concrete VideoAsset being played
+// (movie asset or episode asset), so progress survives playback-ID swaps.
+model WatchProgress {
+  id           String   @id @default(cuid())
+  userId       String
+  videoAssetId String
+  episodeId    String?
+  positionSec  Float    @default(0)
+  durationSec  Float?
+  completed    Boolean  @default(false)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  videoAsset VideoAsset @relation(fields: [videoAssetId], references: [id], onDelete: Cascade)
+  episode    Episode?   @relation(fields: [episodeId], references: [id], onDelete: SetNull)
+
+  @@unique([userId, videoAssetId])
+  @@index([userId, updatedAt])
+  @@index([videoAssetId])
+}
