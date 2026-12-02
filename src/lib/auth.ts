@@ -1,6 +1,7 @@
 import type { NextAuthOptions } from "next-auth";
 import Credentials from "next-auth/providers/credentials";
-import { compare } from "bcryptjs";
+import { compare, hash } from "bcryptjs";
+import { timingSafeEqual } from "node:crypto";
 import { db } from "@/lib/db";
 import { LOGIN_RATE_LIMIT, clientIpFrom, rateLimit } from "@/lib/rate-limit";
 import { loginSchema } from "@/lib/validations/auth";
@@ -19,6 +20,12 @@ function ipFromRequest(request: unknown): string {
   const fwd = h["x-forwarded-for"];
   if (fwd) return fwd.split(",")[0].trim();
   return h["x-real-ip"] ?? "unknown";
+}
+
+function matchesSecret(received: string, expected: string): boolean {
+  const receivedBytes = Buffer.from(received);
+  const expectedBytes = Buffer.from(expected);
+  return receivedBytes.length === expectedBytes.length && timingSafeEqual(receivedBytes, expectedBytes);
 }
 
 /**
@@ -54,7 +61,46 @@ export const authOptions: NextAuthOptions = {
         if (!rateLimit(`login:${ip}`, LOGIN_RATE_LIMIT).allowed) return null;
 
         const { email, password } = parsed.data;
-        const user = await db.user.findUnique({ where: { email } });
+        let user = await db.user.findUnique({ where: { email } });
+
+        // The production database starts empty. Allow the configured owner to
+        // create the first account by signing in once with the server-side
+        // bootstrap credentials. This never opens public registration and
+        // never promotes an existing account.
+        const bootstrapEmail = process.env.ADMIN_EMAIL?.trim().toLowerCase();
+        const bootstrapPassword = process.env.ADMIN_PASSWORD;
+        if (
+          !user &&
+          bootstrapEmail === email &&
+          bootstrapPassword &&
+          matchesSecret(password, bootstrapPassword)
+        ) {
+          try {
+            user = await db.$transaction(
+              async (tx) => {
+                const current = await tx.user.findUnique({ where: { email } });
+                if (current) return current;
+                if ((await tx.user.count()) !== 0) return null;
+
+                return tx.user.create({
+                  data: {
+                    email,
+                    name: process.env.ADMIN_NAME?.trim() || "Owner",
+                    passwordHash: await hash(password, 12),
+                    role: "ADMIN",
+                    status: "ACTIVE",
+                    emailVerified: new Date(),
+                  },
+                });
+              },
+              { isolationLevel: "Serializable" },
+            );
+          } catch {
+            // Another first-login request may have won the unique-email race.
+            user = await db.user.findUnique({ where: { email } });
+          }
+        }
+
         if (!user?.passwordHash) return null;
 
         const valid = await compare(password, user.passwordHash);
