@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "prisma generate --schema=prisma/schema.sqlite.prisma && next dev -p 3000",
-    "build": "prisma generate --schema=prisma/schema.prisma && next build",
+    "build": "prisma generate --schema=prisma/schema.prisma && if [ \"$VERCEL_ENV\" = \"production\" ]; then node scripts/bootstrap-admin-once.mjs; fi && next build",
     "start": "NODE_ENV=production node .next/standalone/server.js",
     "lint": "eslint .",
     "bootstrap": "bun scripts/bootstrap-admin.ts",
@@ -14,7 +14,8 @@
     "db:migrate": "prisma migrate dev",
     "db:reset": "prisma migrate reset",
     "db:push:prod": "prisma db push --schema=prisma/schema.prisma",
-    "db:generate:prod": "prisma generate --schema=prisma/schema.prisma"
+    "db:generate:prod": "prisma generate --schema=prisma/schema.prisma",
+    "bootstrap:once": "node scripts/bootstrap-admin-once.mjs"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",
