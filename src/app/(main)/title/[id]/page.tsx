@@ -42,14 +42,14 @@ export default async function TitlePage({ params }: { params: Params }) {
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <div className="-mt-28 flex flex-col gap-6 sm:flex-row sm:items-end sm:gap-8">
           {/* Poster */}
-          <div className="w-36 flex-none overflow-hidden rounded-xl border border-border/60 shadow-2xl sm:w-48">
-            <div className="aspect-[2/3] w-full bg-secondary">
+          <div className="w-36 flex-none overflow-hidden rounded-2xl border border-white/15 bg-card p-1 shadow-[0_18px_60px_rgba(0,0,0,0.45)] ring-1 ring-white/5 sm:w-48">
+            <div className="aspect-[2/3] w-full overflow-hidden rounded-xl bg-black/40">
               {content.posterUrl ? (
                  
                 <img
                   src={content.posterUrl}
                   alt={`${content.title} poster`}
-                  className="h-full w-full object-cover"
+                  className="h-full w-full object-contain"
                 />
               ) : (
                 <div className="flex h-full items-center justify-center text-muted-foreground">
